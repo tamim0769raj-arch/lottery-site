@@ -1,0 +1,60 @@
+const express = require('express');
+const fs = require('fs');
+const app = express();
+const PORT = 3000;
+
+app.use(express.json());
+app.use(express.static('public'));
+
+const DATA_FILE = './data.json';
+
+// শুরুতে ফাইল না থাকলে তৈরি করবে
+if (!fs.existsSync(DATA_FILE)) {
+  fs.writeFileSync(DATA_FILE, JSON.stringify({
+    lotteries: [
+      { id: 1, title: "মেগা র‍্যাফেল ড্র", price: "১০০ টাকা", prize: "স্মার্টফোন" }
+    ],
+    orders: [],
+    paymentNumbers: { bkash: "017XXXXXXXX", nagad: "018XXXXXXXX" }
+  }, null, 2));
+}
+
+// ডাটা পড়া ও সেভ করার ফাংশন
+const readData = () => JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+const writeData = (data) => fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+
+// ইউজার ওয়েবসাইটের জন্য লটারি লিস্ট ও পেমেন্ট নম্বর
+app.get('/api/data', (req, res) => {
+  res.json(readData());
+});
+
+// ইউজার পেমেন্ট ফর্ম সাবমিট করলে
+app.post('/api/order', (req, res) => {
+  const data = readData();
+  const newOrder = {
+    id: Date.now(),
+    lotteryTitle: req.body.lotteryTitle,
+    method: req.body.method,
+    phone: req.body.phone,
+    trxId: req.body.trxId,
+    status: "Pending"
+  };
+  data.orders.push(newOrder);
+  writeData(data);
+  res.json({ success: true, message: "আপনার আবেদন জমা হয়েছে!" });
+});
+
+// অ্যাডমিন নতুন লটারি যোগ করলে
+app.post('/api/admin/lottery', (req, res) => {
+  const data = readData();
+  data.lotteries.push({
+    id: Date.now(),
+    title: req.body.title,
+    price: req.body.price,
+    prize: req.body.prize
+  });
+  writeData(data);
+  res.json({ success: true });
+});
+
+app.listen(PORT, () => console.log(`Server

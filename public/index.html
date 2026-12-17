@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>প্রিমিয়াম লটারি</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    header {
+      text-align: center;
+      padding: 24px 16px;
+      margin-bottom: 24px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    header h1 { font-size: 28px; color: #fde047; margin-bottom: 8px; }
+    header p { color: #cbd5e1; font-size: 15px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      padding: 22px;
+      border-radius: 16px;
+      color: #fff;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(255,255,255,0.2);
+      transition: transform 0.2s;
+    }
+    .card:hover { transform: translateY(-4px); }
+    .theme-blue { background: linear-gradient(135deg, #0284c7, #1d4ed8); }
+    .theme-purple { background: linear-gradient(135deg, #9333ea, #6d28d9); }
+    .theme-gold { background: linear-gradient(135deg, #d97706, #b45309); }
+
+    .badge {
+      display: inline-block;
+      background: rgba(0,0,0,0.25);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      margin-bottom: 10px;
+      width: fit-content;
+    }
+    .card h3 { font-size: 22px; margin-bottom: 10px; }
+    .card .prize { font-size: 18px; font-weight: bold; color: #fef08a; margin-bottom: 12px; }
+    .card p { font-size: 14px; margin-bottom: 6px; color: #f1f5f9; }
+
+    .btn {
+      margin-top: 16px;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: bold;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #fde047; }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 24px;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    }
+    .modal h3 { color: #fde047; margin-bottom: 10px; }
+    .pay-box {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid #10b981;
+      padding: 12px;
+      border-radius: 10px;
+      margin: 12px 0 16px;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    label { display: block; font-size: 14px; margin: 10px 0 4px; color: #cbd5e1; }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 15px;
+    }
+    .actions { display: flex; gap: 10px; margin-top: 16px; }
+    .btn-submit { flex: 1; padding: 12px; border: none; border-radius: 8px; background: #10b981; color: #fff; font-weight: bold; cursor: pointer; }
+    .btn-cancel { padding: 12px 16px; border: none; border-radius: 8px; background: #ef4444; color: #fff; font-weight: bold; cursor: pointer; }
+    .msg { margin-top: 12px; font-weight: bold; color: #4ade80; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>স্পেশাল লটারি ড্র</h1>
+      <p>মোট অংশগ্রহণকারী: ২০০ জন | ড্র: জানুয়ারি মাসের ২০ তারিখ (২০০ জন পূর্ণ হলেই ড্র)</p>
+    </header>
+
+    <div id="lottery-list" class="grid"></div>
+  </div>
+
+  <div id="payment-modal" class="modal-overlay">
+    <div class="modal">
+      <h3 id="selected-lottery"></h3>
+      <div class="pay-box" id="payment-numbers"></div>
+
+      <form id="order-form">
+        <label>পেমেন্ট মেথড নির্বাচন করুন</label>
+        <select id="method" required>
+          <option value="bKash Send Money">bKash (Send Money)</option>
+          <option value="Nagad Send Money">Nagad (Send Money)</option>
+        </select>
+
+        <label>আপনার মোবাইল নম্বর</label>
+        <input type="text" id="phone" placeholder="01XXXXXXXXX" required />
+
+        <label>Transaction ID (TrxID)</label>
+        <input type="text" id="trxId" placeholder="পেমেন্টের TrxID লিখুন" required />
+
+        <div class="actions">
+          <button type="submit" class="btn-submit">সাবমিট করুন</button>
+          <button type="button" class="btn-cancel" onclick="closeModal()">বাতিল</button>
+        </div>
+      </form>
+      <div id="status-msg" class="msg"></div>
+    </div>
+  </div>
+
+  <script>
+    let siteData = null;
+    let currentLottery = null;
+
+    async function loadData() {
+      const res = await fetch('/api/data');
+      siteData = await res.json();
+      const listEl = document.getElementById('lottery-list');
+      listEl.innerHTML = '';
+
+      siteData.lotteries.forEach(item => {
+        const themeClass = item.theme === 'purple' ? 'theme-purple' : item.theme === 'gold' ? 'theme-gold' : 'theme-blue';
+        const div = document.createElement('div');
+        div.className = `card ${themeClass}`;
+        div.innerHTML = `
+          <div>
+            <span class="badge">মোট: ${item.participants || '২০০ জন'}</span>
+            <h3>${item.title}</h3>
+            <div class="prize">পুরস্কার: ${item.prize}</div>
+            <p>মূল্য: <b>${item.price}</b></p>
+            <p>${item.drawInfo || 'জানুয়ারি মাসের ২০ তারিখ (২০০ জন পূর্ণ হলেই ড্র)'}</p>
+          </div>
+          <button class="btn" onclick="openPayment(${item.id})">অংশগ্রহণ করুন</button>
+        `;
+        listEl.appendChild(div);
+      });
+    }
+
+    function openPayment(id) {
+      currentLottery = siteData.lotteries.find(l => l.id === id);
+      document.getElementById('selected-lottery').innerText = `${currentLottery.title} — ${currentLottery.price}`;
+      document.getElementById('payment-numbers').innerHTML = `
+        <strong>bKash:</strong> ${siteData.paymentNumbers.bkash}<br/>
+        <strong>Nagad:</strong> ${siteData.paymentNumbers.nagad}<br/>
+        <small style="color:#d1fae5;">* উপরের নম্বরে Send Money করে নিচের ফর্মটি পূরণ করুন।</small>
+      `;
+      document.getElementById('status-msg').innerText = '';
+      document.getElementById('payment-modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('payment-modal').style.display = 'none';
+    }
+
+    document.getElementById('order-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        lotteryTitle: currentLottery.title,
+        method: document.getElementById('method').value,
+        phone: document.getElementById('phone').value,
+        trxId: document.getElementById('trxId').value
+      };
+
+      const res = await fetch('/api/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+      document.getElementById('status-msg').innerText = result.message;
+      document.getElementById('order-form').reset();
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
+EOFcat << 'EOF' > public/index.html
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>প্রিমিয়াম লটারি</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    header {
+      text-align: center;
+      padding: 24px 16px;
+      margin-bottom: 24px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    header h1 { font-size: 28px; color: #fde047; margin-bottom: 8px; }
+    header p { color: #cbd5e1; font-size: 15px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      padding: 22px;
+      border-radius: 16px;
+      color: #fff;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(255,255,255,0.2);
+      transition: transform 0.2s;
+    }
+    .card:hover { transform: translateY(-4px); }
+    .theme-blue { background: linear-gradient(135deg, #0284c7, #1d4ed8); }
+    .theme-purple { background: linear-gradient(135deg, #9333ea, #6d28d9); }
+    .theme-gold { background: linear-gradient(135deg, #d97706, #b45309); }
+
+    .badge {
+      display: inline-block;
+      background: rgba(0,0,0,0.25);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      margin-bottom: 10px;
+      width: fit-content;
+    }
+    .card h3 { font-size: 22px; margin-bottom: 10px; }
+    .card .prize { font-size: 18px; font-weight: bold; color: #fef08a; margin-bottom: 12px; }
+    .card p { font-size: 14px; margin-bottom: 6px; color: #f1f5f9; }
+
+    .btn {
+      margin-top: 16px;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: bold;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #fde047; }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 24px;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    }
+    .modal h3 { color: #fde047; margin-bottom: 10px; }
+    .pay-box {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid #10b981;
+      padding: 12px;
+      border-radius: 10px;
+      margin: 12px 0 16px;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    label { display: block; font-size: 14px; margin: 10px 0 4px; color: #cbd5e1; }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 15px;
+    }
+    .actions { display: flex; gap: 10px; margin-top: 16px; }
+    .btn-submit { flex: 1; padding: 12px; border: none; border-radius: 8px; background: #10b981; color: #fff; font-weight: bold; cursor: pointer; }
+    .btn-cancel { padding: 12px 16px; border: none; border-radius: 8px; background: #ef4444; color: #fff; font-weight: bold; cursor: pointer; }
+    .msg { margin-top: 12px; font-weight: bold; color: #4ade80; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>স্পেশাল লটারি ড্র</h1>
+      <p>মোট অংশগ্রহণকারী: ২০০ জন | ড্র: জানুয়ারি মাসের ২০ তারিখ (২০০ জন পূর্ণ হলেই ড্র)</p>
+    </header>
+
+    <div id="lottery-list" class="grid"></div>
+  </div>
+
+  <div id="payment-modal" class="modal-overlay">
+    <div class="modal">
+      <h3 id="selected-lottery"></h3>
+      <div class="pay-box" id="payment-numbers"></div>
+
+      <form id="order-form">
+        <label>পেমেন্ট মেথড নির্বাচন করুন</label>
+        <select id="method" required>
+          <option value="bKash Send Money">bKash (Send Money)</option>
+          <option value="Nagad Send Money">Nagad (Send Money)</option>
+        </select>
+
+        <label>আপনার মোবাইল নম্বর</label>
+        <input type="text" id="phone" placeholder="01XXXXXXXXX" required />
+
+        <label>Transaction ID (TrxID)</label>
+        <input type="text" id="trxId" placeholder="পেমেন্টের TrxID লিখুন" required />
+
+        <div class="actions">
+          <button type="submit" class="btn-submit">সাবমিট করুন</button>
+          <button type="button" class="btn-cancel" onclick="closeModal()">বাতিল</button>
+        </div>
+      </form>
+      <div id="status-msg" class="msg"></div>
+    </div>
+  </div>
+
+  <script>
+    let siteData = null;
+    let currentLottery = null;
+
+    async function loadData() {
+      const res = await fetch('/api/data');
+      siteData = await res.json();
+      const listEl = document.getElementById('lottery-list');
+      listEl.innerHTML = '';
+
+      siteData.lotteries.forEach(item => {
+        const themeClass = item.theme === 'purple' ? 'theme-purple' : item.theme === 'gold' ? 'theme-gold' : 'theme-blue';
+        const div = document.createElement('div');
+        div.className = `card ${themeClass}`;
+        div.innerHTML = `
+          <div>
+            <span class="badge">মোট: ${item.participants || '২০০ জন'}</span>
+            <h3>${item.title}</h3>
+            <div class="prize">পুরস্কার: ${item.prize}</div>
+            <p>মূল্য: <b>${item.price}</b></p>
+            <p>${item.drawInfo || 'জানুয়ারি মাসের ২০ তারিখ (২০০ জন পূর্ণ হলেই ড্র)'}</p>
+          </div>
+          <button class="btn" onclick="openPayment(${item.id})">অংশগ্রহণ করুন</button>
+        `;
+        listEl.appendChild(div);
+      });
+    }
+
+    function openPayment(id) {
+      currentLottery = siteData.lotteries.find(l => l.id === id);
+      document.getElementById('selected-lottery').innerText = `${currentLottery.title} — ${currentLottery.price}`;
+      document.getElementById('payment-numbers').innerHTML = `
+        <strong>bKash:</strong> ${siteData.paymentNumbers.bkash}<br/>
+        <strong>Nagad:</strong> ${siteData.paymentNumbers.nagad}<br/>
+        <small style="color:#d1fae5;">* উপরের নম্বরে Send Money করে নিচের ফর্মটি পূরণ করুন।</small>
+      `;
+      document.getElementById('status-msg').innerText = '';
+      document.getElementById('payment-modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('payment-modal').style.display = 'none';
+    }
+
+    document.getElementById('order-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        lotteryTitle: currentLottery.title,
+        method: document.getElementById('method').value,
+        phone: document.getElementById('phone').value,
+        trxId: document.getElementById('trxId').value
+      };
+
+      const res = await fetch('/api/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+      document.getElementById('status-msg').innerText = result.message;
+      document.getElementById('order-form').reset();
+    });
+
+    loadData();
+  </script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{
+  "lotteries": [
+    {
+      "id": 1,
+      "title": "২০ টাকার লটারি",
+      "price": "২০ টাকা",
+      "prize": "নগদ ৪,০০০ টাকা (১ জন বিজয়ী)",
+      "participants": "২০০ জন",
+      "drawInfo": "জানুয়ারি মাসের ২০ তারিখ (২০০ জন পূর্ণ হলেই ড্র)",
+      "theme": "blue"
+    },
+    {
+      "id": 2,
+      "title": "৫০ টাকার লটারি",
+      "price": "৫০ টাকা",
+      "prize": "নগদ ৮,০০০ টাকা (১ জন বিজয়ী)",
+      "participants": "২০০ জন",
+      "drawInfo": "জানুয়ারি মাসের ২০ তারিখ (২০০ জন পূর্ণ হলেই ড্র)",
+      "theme": "purple"
+    },
+    {
+      "id": 3,
+      "title": "১০০ টাকার লটারি",
+      "price": "১০০ টাকা",
+      "prize": "স্মার্টফোন (১ জন বিজয়ী)",
+      "participants": "২০০ জন",
+      "drawInfo": "জানুয়ারি মাসের ২০ তারিখ (২০০ জন পূর্ণ হলেই ড্র)",
+      "theme": "gold"
+    }
+  ],
+  "orders": [
+    {
+      "id": 1797492063107,
+      "lotteryTitle": "২০ টাকার লটারি",
+      "method": "bKash Send Money",
+      "phone": "01986253172",
+      "trxId": "Hujnfb554fm",
+      "status": "Approved",
+      "lotteryCode": "LT-398422"
+    }
+  ],
+  "paymentNumbers": {
+    "bkash": "01764776065 (Send Money)",
+    "nagad": "01764776065 (Send Money)"
+  }
+}
