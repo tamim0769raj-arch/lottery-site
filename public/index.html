@@ -226,32 +226,67 @@
   <p style="margin:0;font-size:15px;">মোট অংশগ্রহণকারী: ২০০ জন | ড্র: জানুয়ারি মাসের ২০ তারিখ (২০০ জন পূর্ণ হলেই ড্র)</p>
 </div>
 
+
+
+
 <script>
-function copyPayNum(btn) {
-  const num = btn.getAttribute("data-copy") || "01764776065";
-  const done = () => {
-    const old = btn.innerText;
-    btn.innerText = "কপি হয়েছে ✓";
-    btn.style.background = "#86efac";
-    setTimeout(() => { btn.innerText = old; btn.style.background = "#22c55e"; }, 1800);
-  };
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(num).then(done).catch(() => fallbackCopy(num, done));
-  } else {
-    fallbackCopy(num, done);
+(function() {
+  const PAY_NUM = "01764776065";
+  function copyText(text, btn) {
+    const done = () => {
+      if (!btn) return;
+      const old = btn.dataset.orig || btn.innerText;
+      btn.dataset.orig = old;
+      btn.innerText = "কপি হয়েছে ✓";
+      btn.style.background = "#86efac";
+      setTimeout(() => { btn.innerText = old; btn.style.background = "#22c55e"; }, 1800);
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallback(text, done));
+    } else {
+      fallback(text, done);
+    }
   }
-}
-function fallbackCopy(text, done) {
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.style.position = "fixed";
-  ta.style.opacity = "0";
-  document.body.appendChild(ta);
-  ta.focus();
-  ta.select();
-  try { document.execCommand("copy"); done(); } catch (e) { alert("নম্বর: " + text); }
-  document.body.removeChild(ta);
-}
+  function fallback(text, done) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;opacity:0;left:-9999px;";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { document.execCommand("copy"); done(); } catch (e) { alert("নম্বর: " + text); }
+    document.body.removeChild(ta);
+  }
+  function injectButtons() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const targets = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      if (!node.nodeValue || !node.nodeValue.includes(PAY_NUM)) continue;
+      const parent = node.parentElement;
+      if (!parent || parent.closest("script, style, button")) continue;
+      if (parent.querySelector(".pay-copy-btn")) continue;
+      targets.push(parent);
+    }
+    targets.forEach((el) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pay-copy-btn";
+      btn.innerText = "কপি";
+      btn.style.cssText = "margin-left:8px;padding:3px 10px;border:none;border-radius:6px;background:#22c55e;color:#052e16;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;";
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        copyText(PAY_NUM, btn);
+      });
+      el.appendChild(btn);
+    });
+  }
+  document.addEventListener("DOMContentLoaded", injectButtons);
+  const obs = new MutationObserver(() => injectButtons());
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+  setInterval(injectButtons, 500);
+})();
 </script>
 
 </body>
