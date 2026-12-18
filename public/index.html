@@ -225,6 +225,35 @@
   <h2 style="margin:0 0 8px;font-size:22px;">স্পেশাল লটারি ড্র</h2>
   <p style="margin:0;font-size:15px;">মোট অংশগ্রহণকারী: ২০০ জন | ড্র: জানুয়ারি মাসের ২০ তারিখ (২০০ জন পূর্ণ হলেই ড্র)</p>
 </div>
+
+<script>
+function copyPayNum(btn) {
+  const num = btn.getAttribute("data-copy") || "01764776065";
+  const done = () => {
+    const old = btn.innerText;
+    btn.innerText = "কপি হয়েছে ✓";
+    btn.style.background = "#86efac";
+    setTimeout(() => { btn.innerText = old; btn.style.background = "#22c55e"; }, 1800);
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(num).then(done).catch(() => fallbackCopy(num, done));
+  } else {
+    fallbackCopy(num, done);
+  }
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try { document.execCommand("copy"); done(); } catch (e) { alert("নম্বর: " + text); }
+  document.body.removeChild(ta);
+}
+</script>
+
 </body>
 </html>
 <!DOCTYPE html>
